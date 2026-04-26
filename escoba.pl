@@ -13,7 +13,7 @@ main -->
 	dejar_carta_en_mesa,
 	dejar_carta_en_mesa,
 	play_rounds,
-	calculate_winner
+	calcular_puntos
 	.
 reset -->
     state(_, [stock(Cards),cartasMesa([])]),
@@ -23,6 +23,7 @@ reset -->
     }.
 
 crear_jugadores(Names) -->
+	%Misma forma que en brisca.pl, se agrega el tercer atributo (Traidas) y el cuarto (Puntaje)
     state(S0, S),
     {
 		same_length(Players, Names),
@@ -144,47 +145,21 @@ repartir_cartas([P|Ps], [P1|Ps1], [C|Cs], Cs1) :-
     P1 = player(Nombre, [C|A0],Traidas,Puntos), %Agregar una carta al nuevo estado de player
     repartir_cartas(Ps, Ps1, Cs, Cs1). %Seguir repartiendo
 
-
-
-diff([], _, []).
-diff([H|T], L2, R) :-
-    member(H, L2), 
-    diff(T, L2, R).
-diff([H|T], L2, [H|R]) :-
-    \+ member(H, L2), 
-    diff(T, L2, R).
-
-
-%Mazo posee 40 cartas
-mazoEntregado([]).
-baraja1([]).
-baraja2([]).
-baraja3([]).
-
-entregarCarta(Carta,Baraja,Entregado,Entregado2,R):-
-	card(Carta),
-	\+ member(Carta,Entregado),
-	append([Carta],Baraja,R),
-	append([Carta],Entregado,Entregado2).
-
-
-%Localizar un el número de elemento
-memberNumber(X,Y,N):-
-	memberN(X,Y,0,N).
-memberN(X,[H|T],Temp,N):-
-	X \= H,
-	Temp2 is Temp+1,
-	memberN(X,T,Temp2,N).
-
-
-
-
-state(S), [S] --> [S].
-state(S0, S), [S] --> [S0].
-
+calcular_puntos -->
+	state(S0,S),
+	{
+		select(players(Players),S0,S1),
+		% format("empezar calcular puntos ~n"),
+		sumar_puntos(Players,Players2),
+		S=[players(Players2)|S1]
+	},
+	calculate_winner
+	.
+% phrase(calcular_puntos,[players([player(marcelo,_,[oros-1,oros-2,2,3,4],0),player(juan,_,[1],0),player(fabian,_,[1,2,3,oros-7],0)])],R).   
 calculate_winner -->
 	state(S0),
 	{
+		% format("empezar calculate_winner: ~w~n",[S0]),
 		member(players(Players),S0),
 		ganadores(Players,R),
 		format("Ganador: ~w~n",[R])
@@ -227,3 +202,106 @@ esMax(_,Puntos,Max,[]):-
 	Puntos < Max.
 esMax(Nombre,Puntos,Max,[Nombre]):-
 	Puntos >= Max.
+
+%Punto por mayor número de cartas
+sumar_puntos(Players,Players5):-
+	%Sumar punto al que tiene más cartas obtenidas, sólo si hay uno solo con la máxima cantidad
+	%Los puntos de las escobas hechas se sumaron durante la ronda de jugar_jugador
+	% format("empezar sumar puntos: ~w~n",[Players]),
+	maxima_cantidad_cartas(Players,L1,c),
+	maxima_cantidad_cartas(Players,L2,s),
+	maxima_cantidad_cartas(Players,L3,o),
+	quien_tiene_siete_oro(Players,PlayerOro),
+	sumar_punto(Players,L1,Players2),
+	sumar_punto(Players2,L2,Players3),
+	sumar_punto(Players3,L3,Players4),
+	sumar_punto(Players4,PlayerOro,Players5).
+
+sumar_punto(Players,ListaMaximos,Players3):-
+	%Si ListaMaximos tiene un solo jugador, se le suma un punto a dicho jugador y se retorna en Players3
+	ListaMaximos=[player(Nombre,_,_,_)],
+	select(player(Nombre,Baraja,Traidas,Puntos),Players,Players2),
+	Puntos2 is Puntos+1,
+	Players3=[player(Nombre,Baraja,Traidas,Puntos2)|Players2].
+
+sumar_punto(Players,ListaMaximos,Players):-
+	%Si hay más de un jugador con un máximo en algo, hay empate y no se suma punto, la lista de jugadores queda igual
+	length(ListaMaximos,R),
+	R>1;
+	%Si no hay un jugador con un máximo no se hace nada
+	length(ListaMaximos,R),
+	R=0.
+maxima_cantidad_cartas(Players,L2,Tipo):-
+	maxima_cant_aux(Players,0,_,L2,Tipo).
+
+maxima_cant_aux([Player|Resto],TempCant,Max,L2,Tipo):-
+	cant_cartas(Player,TempCant2,Tipo),%El Tipo permite contar cantidad de cartas,
+	%contar cantidad de oros o de sietes sin tener que repetir el código de este predicado
+	%para cada caso:
+	%c para cartas,
+	%o para contar oros,
+	%s para contar sietes
+	TempCant2>=TempCant,
+	maxima_cant_aux(Resto,TempCant2,Max,L,Tipo),
+
+	verificar_maximo(TempCant2,Max,Player,Player2),
+	append(Player2,L,L2). %Si no es el máximo, Player2 es vacío y la lista no se modifica
+maxima_cant_aux([Player|Resto],Temp,Max,L,Tipo):-
+	cant_cartas(Player,Temp2,Tipo),
+	Temp2<Temp,
+	maxima_cant_aux(Resto,Temp,Max,L,Tipo).
+maxima_cant_aux([],Max,Max,[],Tipo).
+
+%Si Temp es máximo, retorna Player si no retorna lista vacía
+verificar_maximo(Temp,Max,Player,[]):-
+	Temp<Max.
+verificar_maximo(Temp,Max,Player,[Player]):-
+	Temp>=Max.
+
+cant_cartas(Player,ResCantCartas,Tipo):-
+	Tipo=c,
+	Player=player(_,_,Traidas,_),
+	length(Traidas,ResCantCartas).
+%Cantidad de oros dada una lista de cartas
+cant_cartas(Player,R,Tipo):-
+	Tipo=o,%oros
+	Player=player(_,_,Traidas,_),
+	cant_oros_aux(Traidas,0,R).
+cant_oros_aux([Carta|Rest],Temp,R):-
+	Carta=oros-_,
+	Temp2 is Temp+1,
+	cant_oros_aux(Rest,Temp2,R).
+cant_oros_aux([Carta|Rest],Temp,R):-
+	Carta\=oros-_,
+	cant_oros_aux(Rest,Temp,R).
+cant_oros_aux([],Res,Res).
+
+%Cantidad de sietes dada una lista de cartas
+cant_cartas(Player,R,Tipo):-
+	Tipo=s,%sietes
+	Player=player(_,_,Traidas,_),
+	cant_sietes_aux(Traidas,0,R).
+cant_sietes_aux([Carta|Rest],Temp,R):-
+	Carta=_-7,
+	Temp2 is Temp+1,
+	cant_sietes_aux(Rest,Temp2,R).
+cant_sietes_aux([Carta|Rest],Temp,R):-
+	Carta\=_-7,
+	cant_sietes_aux(Rest,Temp,R).
+cant_sietes_aux([],Res,Res).
+
+quien_tiene_siete_oro([Player|Resto],Res):-
+	Player=player(_,_,Traidas,_),
+	\+tiene_siete_oro(Traidas),
+	quien_tiene_siete_oro(Resto,Res).
+quien_tiene_siete_oro([Player|Resto],[Player]):-
+	Player=player(_,_,Traidas,_),
+	tiene_siete_oro(Traidas)
+	.
+quien_tiene_siete_oro([],[]).
+tiene_siete_oro([Carta|_]):-
+	Carta=oros-7.
+tiene_siete_oro([Carta|Resto]):-
+	Carta\=oros-7,
+	tiene_siete_oro(Resto)
+	.
