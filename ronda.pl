@@ -4,7 +4,7 @@ state(S), [S] --> [S].
 state(S0, S), [S] --> [S0].
 
 card(Suite-Number) :-
-    member(Suite, [oros]),
+    member(Suite, [oro, espada, basto, copa]),
     member(Number, [rey, caballo, sota, 7, 6, 5, 4, 3, 2, as]).
 %Nombre de cartas disponibles
 

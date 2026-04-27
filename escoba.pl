@@ -16,10 +16,11 @@ main -->
 	calcular_puntos
 	.
 reset -->
-    state(_, [stock(Cards),cartasMesa([])]),
+    state(_, [stock(CardsShuffled),cartasMesa([])]),
     {
-	setof(Card, card(Card), Cards),
-	format("Cartas creadas ~n")
+        setof(Card, card(Card), Cards),
+        random_permutation(Cards, CardsShuffled),
+        format("Cartas creadas ~n")
     }.
 
 crear_jugadores(Names) -->
@@ -51,7 +52,7 @@ play_rounds -->
 		member(players(Players),S0),
 		Players=[Player|_],
 		Player=player(_,Baraja,_,_),
-		length(Baraja,0),%Solo repartir cartas si no hay más baraja de donde elegir
+		length(Baraja,0),%Solo repartir cartas si no hay mas baraja de donde elegir
 		length(Stock,N1),
 		length(Players,N2),
 		N1>=N2
@@ -65,14 +66,14 @@ play_rounds -->
 		member(players(Players),S0),
 		Players=[Player|_],
 		Player=player(_,Baraja,_,_),
-		length(Baraja,L),%Solo repartir cartas si no hay más baraja
+		length(Baraja,L),%Solo repartir cartas si no hay mas baraja
 		L>0,
 		member(cartasMesa(CartasMesa),S0)
 	},
 	play_round(Players,CartasMesa)%Como todavía tienen cartas, jugar otra ronda sin repartir
 	.
 play_rounds -->
-	%No hay más baraja para elegir y las cartas del stock no alcanzan para repartir 
+	%No hay mas baraja para elegir y las cartas del stock no alcanzan para repartir 
 	%%a los jugadores, finalizar
 	state(S0),
 	{
@@ -205,7 +206,7 @@ esMax(Nombre,Puntos,Max,[Nombre]):-
 
 %Punto por mayor número de cartas
 sumar_puntos(Players,Players5):-
-	%Sumar punto al que tiene más cartas obtenidas, sólo si hay uno solo con la máxima cantidad
+	%Sumar punto al que tiene mas cartas obtenidas, sólo si hay uno solo con la maxima cantidad
 	%Los puntos de las escobas hechas se sumaron durante la ronda de jugar_jugador
 	% format("empezar sumar puntos: ~w~n",[Players]),
 	maxima_cantidad_cartas(Players,L1,c),
@@ -225,10 +226,10 @@ sumar_punto(Players,ListaMaximos,Players3):-
 	Players3=[player(Nombre,Baraja,Traidas,Puntos2)|Players2].
 
 sumar_punto(Players,ListaMaximos,Players):-
-	%Si hay más de un jugador con un máximo en algo, hay empate y no se suma punto, la lista de jugadores queda igual
+	%Si hay mas de un jugador con un maximo en algo, hay empate y no se suma punto, la lista de jugadores queda igual
 	length(ListaMaximos,R),
 	R>1;
-	%Si no hay un jugador con un máximo no se hace nada
+	%Si no hay un jugador con un maximo no se hace nada
 	length(ListaMaximos,R),
 	R=0.
 maxima_cantidad_cartas(Players,L2,Tipo):-
@@ -245,15 +246,16 @@ maxima_cant_aux([Player|Resto],TempCant,Max,L2,Tipo):-
 	maxima_cant_aux(Resto,TempCant2,Max,L,Tipo),
 
 	verificar_maximo(TempCant2,Max,Player,Player2),
-	append(Player2,L,L2). %Si no es el máximo, Player2 es vacío y la lista no se modifica
+	append(Player2,L,L2). %Si no es el maximo, Player2 es vacío y la lista no se modifica
+	
 maxima_cant_aux([Player|Resto],Temp,Max,L,Tipo):-
 	cant_cartas(Player,Temp2,Tipo),
 	Temp2<Temp,
 	maxima_cant_aux(Resto,Temp,Max,L,Tipo).
-maxima_cant_aux([],Max,Max,[],Tipo).
+maxima_cant_aux([],Max,Max,[], _).
 
-%Si Temp es máximo, retorna Player si no retorna lista vacía
-verificar_maximo(Temp,Max,Player,[]):-
+%Si Temp es maximo, retorna Player si no retorna lista vacía
+verificar_maximo(Temp,Max,_,[]):-
 	Temp<Max.
 verificar_maximo(Temp,Max,Player,[Player]):-
 	Temp>=Max.
@@ -262,11 +264,19 @@ cant_cartas(Player,ResCantCartas,Tipo):-
 	Tipo=c,
 	Player=player(_,_,Traidas,_),
 	length(Traidas,ResCantCartas).
+
 %Cantidad de oros dada una lista de cartas
 cant_cartas(Player,R,Tipo):-
 	Tipo=o,%oros
 	Player=player(_,_,Traidas,_),
 	cant_oros_aux(Traidas,0,R).
+
+%Cantidad de sietes dada una lista de cartas
+cant_cartas(Player,R,Tipo):-
+	Tipo=s,%sietes
+	Player=player(_,_,Traidas,_),
+	cant_sietes_aux(Traidas,0,R).
+	
 cant_oros_aux([Carta|Rest],Temp,R):-
 	Carta=oros-_,
 	Temp2 is Temp+1,
@@ -276,11 +286,6 @@ cant_oros_aux([Carta|Rest],Temp,R):-
 	cant_oros_aux(Rest,Temp,R).
 cant_oros_aux([],Res,Res).
 
-%Cantidad de sietes dada una lista de cartas
-cant_cartas(Player,R,Tipo):-
-	Tipo=s,%sietes
-	Player=player(_,_,Traidas,_),
-	cant_sietes_aux(Traidas,0,R).
 cant_sietes_aux([Carta|Rest],Temp,R):-
 	Carta=_-7,
 	Temp2 is Temp+1,
@@ -294,7 +299,7 @@ quien_tiene_siete_oro([Player|Resto],Res):-
 	Player=player(_,_,Traidas,_),
 	\+tiene_siete_oro(Traidas),
 	quien_tiene_siete_oro(Resto,Res).
-quien_tiene_siete_oro([Player|Resto],[Player]):-
+quien_tiene_siete_oro([Player|_],[Player]):-
 	Player=player(_,_,Traidas,_),
 	tiene_siete_oro(Traidas)
 	.
