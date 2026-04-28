@@ -47,13 +47,13 @@ elegir_carta_baraja(_,Player,_,_)-->
 	}.
 elegir_carta_baraja(C,P,C2,P2)-->
 	{
-		format("Carta inválida, vuelva a intentarlo~n",[])
+		format("Carta invalida, vuelva a intentarlo~n",[])
 	},
 	elegir_carta_baraja(C,P,C2,P2).
 opcion_carta_baraja(C,P,C2,P2) -->
 	state(J0,J),
 	{
-		format("Eliga una opción:~n"),
+		format("Eliga una opcion:~n"),
 		format("t para tirar~n"),
 		format("m para elegir cartas de la mesa~n"),
 		format("a para elegir otra carta de la baraja~n"),
@@ -69,7 +69,7 @@ evaluar_opcion_elegida(C,P,C2,P2) -->
 	{
 		member(opcionElegida(Opcion),J),
 		\+ member(Opcion,[t,m,a]),
-		format("Opción incorrecta: ~w~n",[J])
+		format("Opcion incorrecta: ~w~n",[J])
 	},
 	opcion_carta_baraja(C,P,C2,P2)
 	.
@@ -87,7 +87,7 @@ evaluar_opcion_elegida(C,P,C2,P2) -->
 	{
 		member(opcionElegida(Opcion),J0),
 		Opcion = a,
-		format("Opción elegida: abortar, ~w~n",[Opcion])
+		format("Opcion elegida: abortar, ~w~n",[Opcion])
 	},
 	jugar_jugador(C,P,C2,P2)
 	.
@@ -153,7 +153,7 @@ evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
 		member(opcionElegida(CartaElegida),J),
 		member(cartasMesa(CartasMesa),J),
 		\+member(CartaElegida,[a|CartasMesa]),
-		format("Opción incorrecta, vuelva a intentarlo~n")
+		format("Opcion incorrecta, vuelva a intentarlo~n")
 	},
 	elegir_cartas_mesa(C,P,C2,P2).
 evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
@@ -192,7 +192,7 @@ evaluar_sumatoria(C,P,C2,P2)-->
 		member(opcionElegida(CartaElegida),J),
 		sumatoria([CartaElegida|Elegidas],R),
 		R>15,
-		format("Cartas suman más de quince puntos: ~w, reiniciar ~n",[R])
+		format("Cartas suman mas de quince puntos: ~w, reiniciar ~n",[R])
 	},
 	jugar_jugador(C,P,C2,P2)
 	.
@@ -254,7 +254,7 @@ evaluar_escoba(_,P,_,P2)-->
 %		member(opcionElegida(CartaElegida),J),
 %		member(cartasMesa(CartasMesa),J),
 %		\+ member(CartaElegida,[a|CartasMesa]),
-%		format("Opción incorrecta, vuelva a intentarlo~n")
+%		format("Opcion incorrecta, vuelva a intentarlo~n")
 %	},
 %	elegir_cartas_mesa(C,P,C2,P2).
 %evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
@@ -262,7 +262,7 @@ evaluar_escoba(_,P,_,P2)-->
 %	{
 %		member(opcionElegida(CartaElegida),J),
 %		CartaElegida=a,
-%		format("abortar selección~n")
+%		format("abortar seleccion~n")
 %	},
 %	%Volver al inicio
 %	jugar_jugador(C,P,C2,P2).
@@ -298,12 +298,12 @@ elegir(Elegida2,Opciones):-
 	resultado_opcion(Elegida,Elegida2,Opciones,Resultado).
 resultado_opcion(Elegida,Elegida2,_,Resultado):-
 	Resultado,
-	format("Opción elegida: ~w~n",[Elegida]),
+	format("Opcion elegida: ~w~n",[Elegida]),
 	Elegida2 = Elegida
 	.
 resultado_opcion(_,Elegida2,Opciones,Resultado):-
 	\+ Resultado,
-	format("Opción incorrecta, vuelva a intentar.~n",[]),
+	format("Opcion incorrecta, vuelva a intentar.~n",[]),
 	elegir(Elegida2,Opciones).
 elegir_opcion(Elegida,Opciones,Resultado):-
 	format("Opciones ~w~n",[Opciones]),
@@ -352,7 +352,7 @@ elegir_opciones(Opciones)-->
 	format("Opción elegida: ~w~n",[Elegida]),
 	S=[Elegida]
 	}.
-elegir_opciones(Opciones) --> {format("Opción incorrecta, intente nuevamente ~n",[])},elegir_opciones(Opciones).
+elegir_opciones(Opciones) --> {format("Opcion incorrecta, intente nuevamente ~n",[])},elegir_opciones(Opciones).
 
 sumatoria(L,R):-
 	sumatoriaAux(L,0,R).

@@ -117,8 +117,8 @@ repartir_tres_cartas -->
 		format("Empezar a repartir tres cartas~n")
 	},
 	entregar_carta_a_cada_jugador,
-	% entregar_carta_a_cada_jugador,
-	% entregar_carta_a_cada_jugador,
+	entregar_carta_a_cada_jugador,
+	entregar_carta_a_cada_jugador,
 	state(S),
 	{
 		% format("S repartiendo cartas: ~w~n",[S]),
