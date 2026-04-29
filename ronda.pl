@@ -4,7 +4,7 @@ state(S), [S] --> [S].
 state(S0, S), [S] --> [S0].
 
 card(Suite-Number) :-
-    member(Suite, [oros]),
+    member(Suite, [oro,espada,copa,palo]),
     member(Number, [rey, caballo, sota, 7, 6, 5, 4, 3, 2, as]).
 %Nombre de cartas disponibles
 
@@ -50,7 +50,7 @@ elegir_carta_baraja(_,Player,_,_)-->
 elegir_carta_baraja(C,P,C2,P2)-->
 	%Predicado hecho en caso de elegir una carta inválida en la elección de cartas de la baraja
 	{
-		format("Carta inválida, vuelva a intentarlo~n",[])
+		format("Carta invalida, vuelva a intentarlo~n",[])
 	},
 	elegir_carta_baraja(C,P,C2,P2).
 
@@ -58,7 +58,7 @@ opcion_carta_baraja(C,P,C2,P2) -->
 	%Mostrar mensaje de opciones después de elegir una carta de la baraja 
 	state(J0,J),
 	{
-		format("Eliga una opción:~n"),
+		format("Eliga una opcion:~n"),
 		format("t para tirar~n"),
 		format("m para elegir cartas de la mesa~n"),
 		format("a para elegir otra carta de la baraja~n"),
@@ -74,7 +74,7 @@ evaluar_opcion_elegida(C,P,C2,P2) -->
 	{
 		member(opcionElegida(Opcion),J),
 		\+ member(Opcion,[t,m,a]),
-		format("Opción incorrecta: ~w~n",[J])
+		format("Opcion incorrecta: ~w~n",[J])
 	},
 	opcion_carta_baraja(C,P,C2,P2)
 	.
@@ -91,14 +91,14 @@ evaluar_opcion_elegida(C,P,C2,P2) -->
 	{
 		member(opcionElegida(Opcion),J0),
 		Opcion = a,
-		format("Opción elegida: abortar, ~w~n",[Opcion])
+		format("Opcion elegida: abortar, ~w~n",[Opcion])
 	},
 	jugar_jugador(C,P,C2,P2)
 	.
 evaluar_opcion_elegida(C,P,C2,P2) -->
 	state(J),
 	{
-		format("Opción elegida: tirar agarrar cartas de la mesa, ~w~n",[Opcion]),
+		format("Opción elegida: agarrar cartas de la mesa~n"),
 		member(opcionElegida(Opcion),J),
 		Opcion=m
 	},
@@ -158,7 +158,7 @@ evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
 		member(opcionElegida(CartaElegida),J),
 		member(cartasMesa(CartasMesa),J),
 		\+member(CartaElegida,[a|CartasMesa]),
-		format("Opción incorrecta, vuelva a intentarlo~n")
+		format("Opcion incorrecta, vuelva a intentarlo~n")
 	},
 	elegir_cartas_mesa(C,P,C2,P2).
 evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
@@ -197,7 +197,7 @@ evaluar_sumatoria(C,P,C2,P2)-->
 		member(opcionElegida(CartaElegida),J),
 		sumatoria([CartaElegida|Elegidas],R),
 		R>15,
-		format("Cartas suman más de quince puntos: ~w, reiniciar ~n",[R])
+		format("Cartas suman mas de quince puntos: ~w, reiniciar ~n",[R])
 	},
 	jugar_jugador(C,P,C2,P2)
 	.
@@ -249,7 +249,6 @@ evaluar_escoba(_,P,_,P2)-->
 		member(cartasMesa(CartasMesa),J),
 		length(CartasMesa,L),
 		L>0,
-		format("Sin escoba~n"),
 		P=[_,_,_,Puntos],
 		P2=[_,_,_,Puntos]
 	}.

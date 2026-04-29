@@ -14,7 +14,6 @@ main :-
 	phrase(main,[_],[_]).
 main --> 
 	reset,
-	mezclar_cartas,
 	crear_jugadores([marcelo,matias]),
 	%dejar 4 cartas en la mesa
 	dejar_carta_en_mesa,
@@ -26,10 +25,11 @@ main -->
 	.
 reset -->
 	%Establecer el estado inicial del juego (Set de cartas disponibles y nula cantidad de cartas en la mesa)
-    state(_, [stock(Cards),cartasMesa([])]),
+    state(_, [stock(CardsShuffled),cartasMesa([])]),
     {
-	setof(Card, card(Card), Cards),
-	format("Cartas creadas ~n")
+        setof(Card, card(Card), Cards),
+        random_permutation(Cards, CardsShuffled),
+        format("Cartas creadas ~n")
     }.
 
 crear_jugadores(Names) -->
@@ -63,7 +63,7 @@ play_rounds -->
 		member(players(Players),S0),
 		Players=[Player|_],
 		Player=player(_,Baraja,_,_),
-		length(Baraja,0),%Solo repartir cartas si no hay más baraja de donde elegir
+		length(Baraja,0),%Solo repartir cartas si no hay mas baraja de donde elegir
 		length(Stock,N1),
 		length(Players,N2),
 		N1>=N2
@@ -77,14 +77,14 @@ play_rounds -->
 		member(players(Players),S0),
 		Players=[Player|_],
 		Player=player(_,Baraja,_,_),
-		length(Baraja,L),%Solo repartir cartas si no hay más baraja
+		length(Baraja,L),%Solo repartir cartas si no hay mas baraja
 		L>0,
 		member(cartasMesa(CartasMesa),S0)
 	},
 	play_round(Players,CartasMesa)%Como todavía tienen cartas, jugar otra ronda sin repartir
 	.
 play_rounds -->
-	%No hay más baraja para elegir y las cartas del stock no alcanzan para repartir 
+	%No hay mas baraja para elegir y las cartas del stock no alcanzan para repartir 
 	%%a los jugadores, finalizar
 	state(S0),
 	{
@@ -104,32 +104,34 @@ play_round([Player|Resto],CartasMesa)-->
 	%Se hace el llamado a jugar_jugador por cada Player en la lista de Players y se actualiza el nuevo estado
 	state(S0,S),
 	{
-		% format("CartasMesa ronda: ~w~n",[CartasMesa]),
-		% format("Player ronda: ~w~n",[Player]),
 		Player=player(Nombre,Baraja,Traidas,Puntaje),
 		phrase(jugar_jugador(CartasMesa,[Nombre,Baraja,Traidas,Puntaje],CartasMesa2,Player2),[_],_), %jugar_jugador programado en ronda.pl
 		%Se envía CartasMesa y Player como constantes
 		%CartasMesa2 y Player2 es el nuevo estado de CartasMesa y Player después de jugar la ronda
-		select(players(Players),S0,S1),
-		select(player(Nombre,_,_,_),Players,PlayersOld),
-		select(cartasMesa(_),S1,S2),
+		%Quitar el viejo estado de Player y colocar el nuevo estado de Player2
 		Player2=[Nombre2,Baraja2,Traidas2,Puntos2],
-		append(PlayersOld,[players([player(Nombre2,Baraja2,Traidas2,Puntos2)])],Players3),
-		S=[Players3,cartasMesa(CartasMesa2)|S2]
+		select(players(PS),S0,S1),
+		select(cartasMesa(_),S1,S2),
+		select(player(Nombre,_,_,_),PS,PS1),
+		append(PS1,[player(Nombre2,Baraja2,Traidas2,Puntos2)],PS2),
+		S=[players(PS2),cartasMesa(CartasMesa2)|S2]
+
+		% select(players(Players),S0,S1),
+		% select(player(Nombre,_,_,_),Players,PlayersOld),
+		% select(cartasMesa(_),S1,S2),
+		% Player2=[Nombre2,Baraja2,Traidas2,Puntos2],
+		% S=[players([player(Nombre2,Baraja2,Traidas2,Puntos2)|PlayersOld]),cartasMesa(CartasMesa2)|S2]
 	},
 	play_round(Resto,CartasMesa2)
 	.
-play_round([],_)-->[],{
+play_round([],_)-->[]
 	%Cuando ya se terminó la ronda (jugaron todos)
-		format("Evaluando comenzar otra ronda ~n")
-	},
+	,
 	play_rounds
 .
 repartir_tres_cartas -->
 	%Reparte tres cartas del mazo a cada jugador
-	{
-		format("Empezar a repartir tres cartas~n")
-	},
+	
 	entregar_carta_a_cada_jugador,
 	entregar_carta_a_cada_jugador,
 	entregar_carta_a_cada_jugador,
@@ -138,7 +140,7 @@ repartir_tres_cartas -->
 		% format("S repartiendo cartas: ~w~n",[S]),
 		member(players(Players),S),
 		member(cartasMesa(CardsTable),S),
-		format("Repartidas las Cartas ~n")
+		format("Repartidas tres cartas a cada jugador ~n")
 	},
 	play_round(Players,CardsTable). %Va recorriendo la lista de jugadores
 entregar_carta_a_cada_jugador -->
@@ -171,7 +173,6 @@ calcular_puntos -->
 	},
 	calcular_ganador
 	.
-% phrase(calcular_puntos,[players([player(marcelo,_,[oros-1,oros-2,2,3,4],0),player(juan,_,[1],0),player(fabian,_,[1,2,3,oros-7],0)])],R).   
 calcular_ganador -->
 	%Revisa de todos los jugadores quien o quienes (empate) tienen el puntaje máximo.
 	state(S0),
@@ -212,33 +213,57 @@ esMax(Nombre,Puntos,Max,[Nombre]):-
 
 %Punto por mayor número de cartas
 sumar_puntos(Players,Players5):-
-	%Sumar punto al que tiene más cartas obtenidas, sólo si hay uno solo con la máxima cantidad
+	%Sumar punto al que tiene mas cartas obtenidas, sólo si hay uno solo con la maxima cantidad
 	%Los puntos de las escobas hechas se sumaron durante la ronda de jugar_jugador
 	% format("empezar sumar puntos: ~w~n",[Players]),
 	% Tercer parámetro enviado: c para contar cantidad de cartas, s para cantidad de sietes y o para cantidad de oros
+	imprimir_escobas(Players),
 	maxima_cantidad_cartas(Players,L1,c),
 	maxima_cantidad_cartas(Players,L2,s),
 	maxima_cantidad_cartas(Players,L3,o),
 	quien_tiene_siete_oro(Players,PlayerOro),
-	sumar_punto(Players,L1,Players2),
-	sumar_punto(Players2,L2,Players3),
-	sumar_punto(Players3,L3,Players4),
-	sumar_punto(Players4,PlayerOro,Players5).
+	sumar_punto(Players,L1,Players2,c),
+	sumar_punto(Players2,L2,Players3,s),
+	sumar_punto(Players3,L3,Players4,o),
+	sumar_punto(Players4,PlayerOro,Players5,so).
 
-sumar_punto(Players,ListaMaximos,Players3):-
+sumar_punto(Players,ListaMaximos,Players3,Tipo):-
 	%Si ListaMaximos tiene un solo jugador, se le suma un punto a dicho jugador y se retorna en Players3
 	ListaMaximos=[player(Nombre,_,_,_)],
 	select(player(Nombre,Baraja,Traidas,Puntos),Players,Players2),
 	Puntos2 is Puntos+1,
-	Players3=[player(Nombre,Baraja,Traidas,Puntos2)|Players2].
-
-sumar_punto(Players,ListaMaximos,Players):-
-	%Si hay más de un jugador con un máximo en algo, hay empate y no se suma punto, la lista de jugadores queda igual
+	Players3=[player(Nombre,Baraja,Traidas,Puntos2)|Players2],
+	imprimirPunto(Nombre,Tipo)
+	.
+sumar_punto(Players,ListaMaximos,Players,_):-
+	%Si hay mas de un jugador con un maximo en algo, hay empate y no se suma punto, la lista de jugadores queda igual
 	length(ListaMaximos,R),
 	R>1;
-	%Si no hay un jugador con un máximo no se hace nada
+	%Si no hay un jugador con un maximo no se hace nada
 	length(ListaMaximos,R),
 	R=0.
+
+%Imprimir las escobas obtenidas (antes de empezar a sumar el resto de puntos)
+imprimir_escobas([Player|Resto]):-
+	Player=player(Nombre,_,_,Escobas),
+	format("~w tiene ~w escobas ~n",[Nombre,Escobas]),
+	imprimir_escobas(Resto).
+imprimir_escobas([]).
+
+%Mostrar los puntos obtenidos en pantalla
+imprimirPunto(Nombre,Tipo):-
+	Tipo=c,
+	format("Punto por más cantidad de cartas: ~w~n",[Nombre]).
+imprimirPunto(Nombre,Tipo):-
+	Tipo=s,
+	format("Punto por más cantidad de sietes: ~w~n",[Nombre]).
+imprimirPunto(Nombre,Tipo):-
+	Tipo=o,
+	format("Punto por más cantidad de oros: ~w~n",[Nombre]).
+imprimirPunto(Nombre,Tipo):-
+	Tipo=so,
+	format("Punto por tener el oro-7: ~w~n",[Nombre]).
+
 maxima_cantidad_cartas(Players,L2,Tipo):-
 	maxima_cant_aux(Players,0,_,L2,Tipo).
 
@@ -254,15 +279,17 @@ maxima_cant_aux([Player|Resto],TempCant,Max,L2,Tipo):-
 
 	%Verificar a la vuelta de la cadena de llamadas si TempCant2 es igual al máximo
 	verificar_maximo(TempCant2,Max,Player,Player2),
-	append(Player2,L,L2). %Si no es el máximo, Player2 es vacío y la lista no se modifica
+	append(Player2,L,L2). %Si no es el maximo, Player2 es vacío y la lista no se modifica
+	
 maxima_cant_aux([Player|Resto],Temp,Max,L,Tipo):-
 	%Caso negativo, Temp2 no es máximo y sigue llamando sin cambios
 	cant_cartas(Player,Temp2,Tipo),
 	Temp2<Temp,
 	maxima_cant_aux(Resto,Temp,Max,L,Tipo).
-maxima_cant_aux([],Max,Max,[],_).
 
-%Si Temp es máximo, retorna Player si no retorna lista vacía
+maxima_cant_aux([],Max,Max,[], _).
+
+%Si Temp es maximo, retorna Player si no retorna lista vacía
 verificar_maximo(Temp,Max,_,[]):-
 	Temp<Max.
 verificar_maximo(Temp,Max,Player,[Player]):-
@@ -273,23 +300,27 @@ cant_cartas(Player,ResCantCartas,Tipo):-
 	Tipo=c,
 	Player=player(_,_,Traidas,_),
 	length(Traidas,ResCantCartas).
+
+%Cantidad de oros dada una lista de cartas
 cant_cartas(Player,R,Tipo):-
 	%Cantidad de oros dada una lista de cartas
 	Tipo=o,%oros
 	Player=player(_,_,Traidas,_),
 	cant_oros_aux(Traidas,0,R).
+
+%Cantidad de sietes dada una lista de cartas
 cant_cartas(Player,R,Tipo):-
-	%Cantidad de sietes dada una lista de cartas
 	Tipo=s,%sietes
 	Player=player(_,_,Traidas,_),
 	cant_sietes_aux(Traidas,0,R).
+	
 cant_oros_aux([Carta|Rest],Temp,R):-
 	%Contar la cantidad de oros
-	Carta=oros-_,
+	Carta=oro-_,
 	Temp2 is Temp+1,
 	cant_oros_aux(Rest,Temp2,R).
 cant_oros_aux([Carta|Rest],Temp,R):-
-	Carta\=oros-_,
+	Carta\=oro-_,
 	cant_oros_aux(Rest,Temp,R).
 cant_oros_aux([],Res,Res).
 
@@ -313,26 +344,8 @@ quien_tiene_siete_oro([Player|_],[Player]):-
 	.
 quien_tiene_siete_oro([],[]). %Caso base: ninguno tiene el 7 de oro
 tiene_siete_oro([Carta|_]):-
-	Carta=oros-7.
+	Carta=oro-7.
 tiene_siete_oro([Carta|Resto]):-
-	Carta\=oros-7,
+	Carta\=oro-7,
 	tiene_siete_oro(Resto)
 	.
-
-%Predicados para mezclar las cartas antes de arrancar a repartir
-%Mismo código que en brisca.pl
-mezclar_cartas -->
-    state(S0, S),
-    {
-	select(stock(Cards), S0, S1),
-	shuffle(Cards, ShuffledCards),
-	S = [stock(ShuffledCards)|S1]
-    }.
-shuffle([], []).
-shuffle(Xs0, [Y|Ys]) :-
-    length(Xs0, N),
-    N1 is N - 1,
-    random_between(0, N1, R),
-    nth0(R, Xs0, Y, Xs),
-    shuffle(Xs, Ys).
-
