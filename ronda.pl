@@ -18,6 +18,7 @@ card_score(_-rey,10).
 
 
 jugar_jugador(CartasMesa,Player,CartasMesa2,Player2)-->
+	%Estado de inicio para la ronde del jugador
 	{
 		Player=[Nombre,_,_,_],
 		format("-------------------------------~n"),
@@ -35,6 +36,7 @@ reset_jugador(CartasMesa,_,_,_) -->
 	}
 	.
 elegir_carta_baraja(_,Player,_,_)-->
+	%Elegir la carta de la baraja que tiene en sus manos el jugador
 	state(J0,J),
 	{
 		Player=[_,Baraja,_,_],
@@ -46,11 +48,14 @@ elegir_carta_baraja(_,Player,_,_)-->
 		format("Carta elegida: ~w~n",[Opcion])
 	}.
 elegir_carta_baraja(C,P,C2,P2)-->
+	%Predicado hecho en caso de elegir una carta inválida en la elección de cartas de la baraja
 	{
 		format("Carta inválida, vuelva a intentarlo~n",[])
 	},
 	elegir_carta_baraja(C,P,C2,P2).
+
 opcion_carta_baraja(C,P,C2,P2) -->
+	%Mostrar mensaje de opciones después de elegir una carta de la baraja 
 	state(J0,J),
 	{
 		format("Eliga una opción:~n"),
@@ -63,7 +68,7 @@ opcion_carta_baraja(C,P,C2,P2) -->
 	},
 	evaluar_opcion_elegida(C,P,C2,P2)
 	.
-% opcion_carta_baraja(C,P,C2,P2) --> opcion_carta_baraja(C,P,C2,P2).
+%Leer la opción elegida y actuar según su valor:
 evaluar_opcion_elegida(C,P,C2,P2) -->
 	state(J),
 	{
@@ -76,9 +81,8 @@ evaluar_opcion_elegida(C,P,C2,P2) -->
 evaluar_opcion_elegida(C,P,C2,P2) -->
 	state(J),
 	{
-		format("Empezar a tirar mesa~n"),
-		% format("J: ~w~n",[J]),
-		member(opcionElegida(t),J)
+		member(opcionElegida(t),J),
+		format("Opción elegida: tirar carta a la mesa~n")
 	},
 	tirar_mesa(C,P,C2,P2)
 	.
@@ -94,24 +98,25 @@ evaluar_opcion_elegida(C,P,C2,P2) -->
 evaluar_opcion_elegida(C,P,C2,P2) -->
 	state(J),
 	{
+		format("Opción elegida: tirar agarrar cartas de la mesa, ~w~n",[Opcion]),
 		member(opcionElegida(Opcion),J),
 		Opcion=m
 	},
 	elegir_cartas_mesa(C,P,C2,P2)
 	.
 tirar_mesa(C,P,C2,P2)-->
+	%Acción de tirar a la mesa la carta de la baraja elegida
 	state(J0),
 	{
 		member(cartasElegidas(X),J0),
 		length(X,1),
-		% format("Tirando mesa~n"),
 		append(X,C,C2),
 		P=[Name,Baraja,Traidas,Puntos],
 		subtract(Baraja,X,Baraja2),
 		P2=[Name,Baraja2,Traidas,Puntos]
-		% ,format("Fin tirar mesa~n")
 		}.
 elegir_cartas_mesa(C,P,C2,P2)-->
+	%Si al elegir cartas de la mesa ya no quedan más, reiniciar ronda
 	state(J0),
 	{
 		member(cartasMesa(CartasMesa),J0),
@@ -122,7 +127,7 @@ elegir_cartas_mesa(C,P,C2,P2)-->
 	jugar_jugador(C,P,C2,P2)
 	.
 elegir_cartas_mesa(C,P,C2,P2) -->
-	%La cadena de entrada es la lista de cartas elegidas + cartaJugador
+	%Elegir cartas disponibles en la mesa para intentar sumar 15 puntos y llevarlas
 	state(S0,S),
 	{
 		select(opcionElegida(_),S0,S1),
@@ -136,7 +141,7 @@ elegir_cartas_mesa(C,P,C2,P2) -->
 	.
 
 evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
-	%Caso: carta candidata
+	%Al elegir carta de la mesa, verificar que esté en la mesa
 	state(J0),
 	{
 		member(opcionElegida(CartaElegida),J0),
@@ -147,7 +152,7 @@ evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
 	evaluar_sumatoria(C,P,C2,P2)
 	.
 evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
-	%Caso carta incorrecta
+	%Caso: carta elegida inexistente
 	state(J),
 	{
 		member(opcionElegida(CartaElegida),J),
@@ -165,8 +170,9 @@ evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
 		format("Reiniciar~n")
 	},
 	jugar_jugador(C,P,C2,P2).
+
 evaluar_sumatoria(C,P,C2,P2)-->
-	%Caso: menor a 15, seguir eligiendo cartas
+	%Después de elegir una carta correcta, se debe verificar la sumatoria de puntos hasta el momento. Si suma 15, termina la ronda; si es menor, se sigue eligiendo; y si es mayor, reiniciar.
 	state(J0,J),
 	{
 		member(opcionElegida(CartaElegida),J0),
@@ -187,7 +193,6 @@ evaluar_sumatoria(C,P,C2,P2)-->
 	%Caso: es mayor a 15, reinicia y vuelve a elegir de la baraja
 	state(J),
 	{
-		% format("Evaluar 15 puntos~n"),
 		member(cartasElegidas(Elegidas),J),
 		member(opcionElegida(CartaElegida),J),
 		sumatoria([CartaElegida|Elegidas],R),
@@ -197,7 +202,7 @@ evaluar_sumatoria(C,P,C2,P2)-->
 	jugar_jugador(C,P,C2,P2)
 	.
 evaluar_sumatoria(C,P,C2,P2)-->
-	%Caso: las  cartas elegidas suman 15, terminar ronda
+	%Caso: las  cartas elegidas suman 15, terminar selección de cartas
 	state(J0,J),
 	{
 		member(cartasElegidas(Elegidas),J0),
@@ -226,7 +231,7 @@ evaluar_sumatoria(C,P,C2,P2)-->
 	evaluar_escoba(C,P,C2,P2)
 .
 evaluar_escoba(_,P,_,P2)-->
-	%Hay escoba
+	%Después de alcanzar 15 puntos eligiendo cartas; si hay escoba (CartasMesa es vacío), sumar un punto al jugador
 	state(J),
 	{
 		member(cartasMesa(CartasMesa),J),
@@ -238,7 +243,7 @@ evaluar_escoba(_,P,_,P2)-->
 		P2=[_,_,_,Puntos2]
 	}.
 evaluar_escoba(_,P,_,P2)-->
-	%No hay escoba
+	%En caso que no haya escoba
 	state(J),
 	{
 		member(cartasMesa(CartasMesa),J),
@@ -248,112 +253,8 @@ evaluar_escoba(_,P,_,P2)-->
 		P=[_,_,_,Puntos],
 		P2=[_,_,_,Puntos]
 	}.
-%evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
-%	state(J),
-%	{
-%		member(opcionElegida(CartaElegida),J),
-%		member(cartasMesa(CartasMesa),J),
-%		\+ member(CartaElegida,[a|CartasMesa]),
-%		format("Opción incorrecta, vuelva a intentarlo~n")
-%	},
-%	elegir_cartas_mesa(C,P,C2,P2).
-%evaluar_opcion_cartas_mesa(C,P,C2,P2)-->
-%	state(J),
-%	{
-%		member(opcionElegida(CartaElegida),J),
-%		CartaElegida=a,
-%		format("abortar selección~n")
-%	},
-%	%Volver al inicio
-%	jugar_jugador(C,P,C2,P2).
-	
 
-quien_gano(Players,R):-
-	%Recibe la lista de jugadores, sin la etiqueta
-	puntos_max(Players,0,R). % jugadores, temp, jugador ganador
-puntos_max([],_,_).
-puntos_max([H|T],Temp,R):-
-	%Caso: el jugador no tiene el mayor puntaje
-	H=[_,_,_,Escobas],
-	Escobas=<Temp,
-	%Sigue llamando sin cambios
-	puntos_max(T,Temp,R).
-
-puntos_max([H|T],Temp,_):-
-	%Caso: El jugador tiene mayor puntaje
-	%player(nombre,baraja,cartasTraidas,escobas)
-	H=[Nombre,_,_,Escobas],
-	%TODO: no contempla empate
-	Escobas>Temp,
-	Temp2 is Escobas,
-	puntos_max(T,Temp2,Nombre).
-
-
-elegir_baraja(Cartas,Resto):-
-	elegir(Elegida,Cartas),
-	subtract(Cartas,[Elegida],Resto).
-
-elegir(Elegida2,Opciones):-
-	elegir_opcion(Elegida,Opciones,Resultado),
-	resultado_opcion(Elegida,Elegida2,Opciones,Resultado).
-resultado_opcion(Elegida,Elegida2,_,Resultado):-
-	Resultado,
-	format("Opción elegida: ~w~n",[Elegida]),
-	Elegida2 = Elegida
-	.
-resultado_opcion(_,Elegida2,Opciones,Resultado):-
-	\+ Resultado,
-	format("Opción incorrecta, vuelva a intentar.~n",[]),
-	elegir(Elegida2,Opciones).
-elegir_opcion(Elegida,Opciones,Resultado):-
-	format("Opciones ~w~n",[Opciones]),
-	read(Elegida),
-	Resultado = member(Elegida,Opciones)
-	.
-
-
-%Verifica combinación de carta si suma 15
-sumaPuntoPorQuince(X):-
-	suma15(X,0).
-suma15([],15).
-suma15([H|T],Temp):-
-	Temp2 is Temp + H,
-	suma15(T,Temp2).
-
-esMenorAQuince([],_,true).
-esMenorAQuince(Cards,Temp,false):-
-	Cards = [Carta|_],
-	Temp2 is Temp+Carta,
-	Temp2 >= 15,
-	format("Elegidos es mayor a 15.~n",[])
-	.
-esMenorAQuince(Cards,Temp,R):-
-	Cards = [Carta|Rest],
-	Temp2 is Temp+Carta,
-	Temp2 < 15,
-	esMenorAQuince(Rest,Temp2,R)
-	.
-
-
-
-member2(Elem,Lista,false):-
-	\+ member(Elem,Lista),
-	format("No existe carta elegida, intente nuevamente.~n",[])
-	.
-member2(Elem,Lista,true):-
-	member(Elem,Lista).
-
-elegir_opciones(Opciones)--> 
-	state(_,S)
-	,{
-	format("Opciones ~w~n",[Opciones]),
-	read(Elegida),
-	member(Elegida,Opciones),
-	format("Opción elegida: ~w~n",[Elegida]),
-	S=[Elegida]
-	}.
-elegir_opciones(Opciones) --> {format("Opción incorrecta, intente nuevamente ~n",[])},elegir_opciones(Opciones).
-
+%Predicados para obtener la sumatoria de puntos de una lista de cartas
 sumatoria(L,R):-
 	sumatoriaAux(L,0,R).
 sumatoriaAux([H|T],Temp,R):-
